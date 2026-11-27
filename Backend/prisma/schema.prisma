@@ -1,0 +1,76 @@
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native"]
+}
+
+model Company {
+  id           Int        @id @default(autoincrement())
+  CompanyName  String     @unique
+  CompanyEmail String     @unique
+  CompanyPhone String     @unique
+  GSTNumber    String     @unique
+  Address      String
+  createdAt    DateTime   @default(now())
+  invoices     Invoice[]
+  customers    Customer[]
+}
+
+model Customer {
+  id        Int       @id @default(autoincrement())
+  FirstName String    @unique
+  LastName  String?
+  Email     String    @unique
+  Phone     String
+  Password  String
+  CompanyId Int
+  Company   Company   @relation(fields: [CompanyId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  invoices  Invoice[]
+}
+
+model Product {
+  id            Int           @id @default(autoincrement())
+  Name          String
+  Description   String?
+  SKU           String        @unique
+  Price         Decimal       @default(0.0)
+  TaxPercentage Int
+  Unit          String
+  StockQuantity Int           @default(0)
+  invoiceItems  InvoiceItem[]
+}
+
+model InvoiceItem {
+  id            Int      @id @default(autoincrement())
+  InvoiceNumber String
+  Invoice       Invoice  @relation(fields: [InvoiceNumber], references: [InvoiceNumber], onDelete: Cascade)
+  Description   String?
+  Price         Decimal  @default(0.0)
+  TaxPercentage Int      @default(0)
+  Unit          String   @default("pcs")
+  Quantity      Int      @default(1)
+
+  ProductId     Int?
+  Products      Product? @relation(fields: [ProductId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model Invoice {
+  InvoiceNumber String        @id @unique
+  CompanyId     Int
+  CustomerId    Int
+  InvoiceDate   DateTime      @default(now())
+  DueDate       DateTime?
+  SubTotal      Decimal       @default(0)
+  Discount      Decimal       @default(0)
+  TaxAmount     Decimal       @default(0)
+  TotalAmount   Decimal       @default(0)
+  PaymentStatus String?       @default("unpaid")
+  Notes         String?
+
+  Company      Company       @relation(fields: [CompanyId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  Customers    Customer      @relation(fields: [CustomerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  invoiceItems InvoiceItem[]
+}
