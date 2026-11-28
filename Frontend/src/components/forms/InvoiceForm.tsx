@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../../services/api'
 import { Offcanvas } from '../ui/Offcanvas'
-import type { Company, Customer, CreateInvoiceInput, Invoice } from '../../types'
+import type { Company, Customer, CreateInvoiceInput, Invoice, Product } from '../../types'
 
 interface FormItem {
   Description: string
@@ -9,20 +9,23 @@ interface FormItem {
   TaxPercentage: number
   Unit: string
   Quantity: number
+  ProductId?: number | null
 }
 
 const emptyItem: FormItem = {
   Description: '',
   Price: 0,
   TaxPercentage: 0,
-  Unit: '',
+  Unit: 'pcs',
   Quantity: 1,
+  ProductId: null,
 }
 
 export function InvoiceForm() {
   const [companies, setCompanies] = useState<Company[]>([])
   const [customers, setCustomers] = useState<Customer[]>([])
   const [invoices, setInvoices] = useState<Invoice[]>([])
+  const [products, setProducts] = useState<Product[]>([])
 
   // State with no default pre-selected values - user must choose
   const [companyId, setCompanyId] = useState<number | ''>('')
@@ -41,16 +44,17 @@ export function InvoiceForm() {
 
   const loadDependencies = async () => {
     try {
-      const [compRes, custRes, invRes] = await Promise.all([
+      const [compRes, custRes, invRes, prodRes] = await Promise.all([
         api.getCompanies(),
         api.getCustomers(),
         api.getInvoices(),
+        api.getProducts(),
       ])
 
       setCompanies(compRes.Result || [])
       setCustomers(custRes.Result || [])
       setInvoices(invRes.Result || [])
-      // Note: intentionally do NOT auto-bind default selections to companyId or customerId
+      setProducts(prodRes.Result || [])
     } catch (err) {
       console.error(err)
     }
@@ -58,13 +62,13 @@ export function InvoiceForm() {
 
   useEffect(() => {
     let isMounted = true
-    Promise.all([api.getCompanies(), api.getCustomers(), api.getInvoices()])
-      .then(([compRes, custRes, invRes]) => {
+    Promise.all([api.getCompanies(), api.getCustomers(), api.getInvoices(), api.getProducts()])
+      .then(([compRes, custRes, invRes, prodRes]) => {
         if (!isMounted) return
         setCompanies(compRes.Result || [])
         setCustomers(custRes.Result || [])
         setInvoices(invRes.Result || [])
-        // Do NOT bind default selections
+        setProducts(prodRes.Result || [])
       })
       .catch((err) => console.error(err))
 
@@ -110,10 +114,35 @@ export function InvoiceForm() {
     setItems(items.filter((_, i) => i !== index))
   }
 
-  const updateItem = (index: number, field: keyof FormItem, value: string | number) => {
+  const updateItem = (index: number, field: keyof FormItem, value: string | number | null | undefined) => {
     const updated = [...items]
     updated[index] = { ...updated[index], [field]: value }
     setItems(updated)
+  }
+
+  const handleProductSelect = (index: number, productIdStr: string) => {
+    if (!productIdStr) {
+      updateItem(index, 'ProductId', null)
+      return
+    }
+    const prodId = Number(productIdStr)
+    const product = products.find((p) => p.id === prodId)
+    if (product) {
+      setItems((prev) =>
+        prev.map((item, i) =>
+          i === index
+            ? {
+                ...item,
+                Description: product.Name,
+                Price: Number(product.Price) || 0,
+                TaxPercentage: Number(product.TaxPercentage) || 0,
+                Unit: product.Unit || 'pcs',
+                ProductId: product.id,
+              }
+            : item,
+        ),
+      )
+    }
   }
 
   // Auto-calculated totals
@@ -157,6 +186,7 @@ export function InvoiceForm() {
           TaxPercentage: Number(it.TaxPercentage),
           Unit: it.Unit || 'pcs',
           Quantity: Number(it.Quantity),
+          ProductId: it.ProductId || null,
         })),
       }
 
@@ -194,7 +224,7 @@ export function InvoiceForm() {
     )
   })
 
-  const totalRevenue = invoices.reduce((acc, inv) => acc + (Number(inv.TotalAmount) || 0), 0)
+  // const totalRevenue = invoices.reduce((acc, inv) => acc + (Number(inv.TotalAmount) || 0), 0)
 
   return (
     <div className="h-full flex flex-col overflow-hidden min-h-0 space-y-4">
@@ -218,11 +248,10 @@ export function InvoiceForm() {
 
       {message && (
         <div
-          className={`shrink-0 p-3 rounded-lg text-xs font-medium flex items-center justify-between ${
-            message.type === 'success'
-              ? 'bg-emerald-50 border border-emerald-200 text-emerald-800'
-              : 'bg-red-50 border border-red-200 text-red-800'
-          }`}
+          className={`shrink-0 p-3 rounded-lg text-xs font-medium flex items-center justify-between ${message.type === 'success'
+            ? 'bg-emerald-50 border border-emerald-200 text-emerald-800'
+            : 'bg-red-50 border border-red-200 text-red-800'
+            }`}
         >
           <span>{message.text}</span>
           <button
@@ -236,7 +265,7 @@ export function InvoiceForm() {
       )}
 
       {/* Summary Metrics Row */}
-      <div className="shrink-0 grid grid-cols-1 sm:grid-cols-3 gap-3">
+      {/* <div className="shrink-0 grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
           <p className="text-xs font-medium text-slate-500">Total Invoices</p>
           <p className="text-xl font-bold text-slate-900 mt-0.5">{invoices.length}</p>
@@ -249,7 +278,7 @@ export function InvoiceForm() {
           <p className="text-xs font-medium text-slate-500">Available Companies / Customers</p>
           <p className="text-xl font-bold text-slate-900 mt-0.5">{companies.length} / {customers.length}</p>
         </div>
-      </div>
+      </div> */}
 
       {/* Main Invoices Table Card - Only Table Body Scrolls */}
       <div className="flex-1 flex flex-col min-h-0 bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
@@ -316,11 +345,10 @@ export function InvoiceForm() {
                     </td>
                     <td className="px-4 py-3">
                       <span
-                        className={`inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full ${
-                          inv.PaymentStatus === 'paid'
-                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                            : 'bg-amber-50 text-amber-700 border border-amber-200'
-                        }`}
+                        className={`inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full ${inv.PaymentStatus === 'paid'
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          : 'bg-amber-50 text-amber-700 border border-amber-200'
+                          }`}
                       >
                         {inv.PaymentStatus || 'unpaid'}
                       </span>
@@ -460,7 +488,23 @@ export function InvoiceForm() {
                   className="grid grid-cols-12 gap-2 bg-slate-50 p-2.5 rounded-lg border border-slate-200 items-end"
                 >
                   <div className="col-span-12 sm:col-span-5">
-                    <label className="block text-[11px] text-slate-500 mb-0.5">Description *</label>
+                    <div className="flex items-center justify-between mb-0.5">
+                      <label className="block text-[11px] text-slate-500">Description *</label>
+                      {products.length > 0 && (
+                        <select
+                          value={item.ProductId || ''}
+                          onChange={(e) => handleProductSelect(index, e.target.value)}
+                          className="text-[10px] text-indigo-600 bg-transparent border-0 font-medium cursor-pointer hover:underline focus:outline-none"
+                        >
+                          <option value="">Quick select product...</option>
+                          {products.map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.Name} (₹{Number(p.Price)})
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                    </div>
                     <input
                       type="text"
                       required

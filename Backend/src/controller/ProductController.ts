@@ -11,8 +11,9 @@ import { ProductCommandParameter } from "../DTO/CommandParameters.js";
 
 export const GetProductController = async (req: Request, res: Response) => {
   try {
-    if (req.query.id) {
-      const result = await GetProductByIdService(Number(req.query.id));
+    const id = req.params.id || req.query.id;
+    if (id) {
+      const result = await GetProductByIdService(Number(id));
       return res.status(200).json({
         Result: result,
         TotalCount: result.length,
@@ -36,7 +37,6 @@ export const AddProductController = async (req: Request, res: Response) => {
     const result = await AddProductService(param);
     res.status(200).json({
       Result: result.id,
-      //   TotalCount: result,
       StatusResult: { Code: 200, Description: "Success" },
     });
   } catch (error) {
@@ -46,12 +46,11 @@ export const AddProductController = async (req: Request, res: Response) => {
 
 export const UpdateProductController = async (req: Request, res: Response) => {
   try {
-    const id = Number(req.query.id);
+    const id = Number(req.params.id || req.query.id);
     const param: ProductCommandParameter = req.body;
     await UpdateProductService(id, param);
     res.status(200).json({
       Result: null,
-      //   TotalCount: result,
       StatusResult: { Code: 200, Description: "Success" },
     });
   } catch (error) {
@@ -61,11 +60,10 @@ export const UpdateProductController = async (req: Request, res: Response) => {
 
 export const DeleteProductController = async (req: Request, res: Response) => {
   try {
-    const id = Number(req.query.id);
+    const id = Number(req.params.id || req.query.id);
     await DeleteProductService(id);
     res.status(200).json({
       Result: null,
-      //   TotalCount: result,
       StatusResult: { Code: 200, Description: "Success" },
     });
   } catch (error) {

@@ -29,6 +29,17 @@ export interface Company {
   createdAt?: string;
 }
 
+export interface Product {
+  id?: number;
+  Name: string;
+  Description?: string | null;
+  SKU: string;
+  Price: number;
+  TaxPercentage: number;
+  Unit: string;
+  StockQuantity: number;
+}
+
 export interface InvoiceItem {
   id?: number;
   InvoiceNumber?: string;
@@ -84,4 +95,23 @@ export interface AuthResponse {
   Customer: Customer;
   Token: string;
   RefreshToken: string;
+}
+
+export interface DashboardMetrics {
+  totalInvoices: number;
+  totalRevenue: number;
+  totalPaidAmount: number;
+  totalUnpaidAmount: number;
+  totalCustomers: number;
+  totalCompanies: number;
+  totalProducts: number;
+  paidInvoicesCount: number;
+  unpaidInvoicesCount: number;
+  partiallyPaidCount: number;
+}
+
+export interface DashboardData {
+  metrics: DashboardMetrics;
+  recentInvoices: Invoice[];
+  recentCustomers: Customer[];
 }

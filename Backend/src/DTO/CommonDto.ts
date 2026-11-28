@@ -108,3 +108,22 @@ export interface AuthResponseDto {
   Token: string;
   RefreshToken: string;
 }
+
+export interface DashboardMetricsDto {
+  totalInvoices: number;
+  totalRevenue: number;
+  totalPaidAmount: number;
+  totalUnpaidAmount: number;
+  totalCustomers: number;
+  totalCompanies: number;
+  totalProducts: number;
+  paidInvoicesCount: number;
+  unpaidInvoicesCount: number;
+  partiallyPaidCount: number;
+}
+
+export interface DashboardDto {
+  metrics: DashboardMetricsDto;
+  recentInvoices: InvoiceDto[];
+  recentCustomers: CustomerDto[];
+}

@@ -28,14 +28,17 @@ export const UpdateProductService = async (
   id: number,
   param: ProductCommandParameter,
 ) => {
-  await prisma.product.update({
-    data: param,
+  const { id: _ignoredId, ...data } = param as unknown as Record<string, unknown>;
+  const result = await prisma.product.update({
+    data: data as unknown as ProductCommandParameter,
     where: { id: id },
   });
+  return result;
 };
 
 export const DeleteProductService = async (id: number) => {
-  await prisma.product.delete({
+  const result = await prisma.product.delete({
     where: { id: id },
   });
+  return result;
 };

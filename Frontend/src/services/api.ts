@@ -4,11 +4,12 @@ import type {
   Company,
   Customer,
   CreateInvoiceInput,
+  DashboardData,
   Invoice,
+  Product,
 } from '../types'
 
 const BASE_URL = import.meta.env.VITE_BACKEND_URL
-console.log(import.meta.env.VITE_BACKEND_URL)
 
 // Helper to get stored customer data (no tokens stored in localStorage)
 export function getStoredCustomer(): Customer | null {
@@ -138,6 +139,11 @@ export const api = {
     return request<Customer>('/auth/profile')
   },
 
+  // Dashboard endpoint
+  async getDashboard(): Promise<ApiResponse<DashboardData>> {
+    return request<DashboardData>('/dashboard')
+  },
+
   // Customer endpoints
   async getCustomers(): Promise<ApiResponse<Customer[]>> {
     return request<Customer[]>('/customer')
@@ -224,6 +230,35 @@ export const api = {
 
   async deleteInvoice(invoiceNumber: string): Promise<ApiResponse<Invoice>> {
     return request<Invoice>(`/invoice/${invoiceNumber}`, {
+      method: 'DELETE',
+    })
+  },
+
+  // Product endpoints
+  async getProducts(): Promise<ApiResponse<Product[]>> {
+    return request<Product[]>('/product')
+  },
+
+  async getProductById(id: number): Promise<ApiResponse<Product[]>> {
+    return request<Product[]>(`/product/${id}`)
+  },
+
+  async createProduct(data: Omit<Product, 'id'>): Promise<ApiResponse<{ id: number }>> {
+    return request<{ id: number }>('/product', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    })
+  },
+
+  async updateProduct(id: number, data: Partial<Product>): Promise<ApiResponse<null>> {
+    return request<null>(`/product/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    })
+  },
+
+  async deleteProduct(id: number): Promise<ApiResponse<null>> {
+    return request<null>(`/product/${id}`, {
       method: 'DELETE',
     })
   },

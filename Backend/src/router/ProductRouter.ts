@@ -13,6 +13,7 @@ const ProductRouter = Router();
 ProductRouter.use(CheckUserLogged);
 
 ProductRouter.get("/", GetProductController);
+ProductRouter.get("/:id", GetProductController);
 ProductRouter.post("/", AddProductController);
 ProductRouter.put("/:id", UpdateProductController);
 ProductRouter.delete("/:id", DeleteProductController);
