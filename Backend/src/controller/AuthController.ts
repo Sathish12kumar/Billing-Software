@@ -10,6 +10,7 @@ import prisma from "../config/prisma.js";
 const COOKIE_OPTIONS = {
   httpOnly: true,
   secure: process.env.NODE_ENV === "production",
+  sameSite: "none" as const,
   path: "/",
 };
 
